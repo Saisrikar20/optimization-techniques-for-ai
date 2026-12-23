@@ -1,24 +1,34 @@
-"""Normalize Colab-exported notebooks to standard Jupyter format and apply a dark Matplotlib theme."""
+"""Normalize Colab-exported notebooks to standard Jupyter format, apply a black/dark theme, and optionally build a black-mode HTML viewer."""
 
+import argparse
 import base64
 import contextlib
 import functools
+import html
 import io
 import json
+import re
 from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+try:
+    from pygments import highlight
+    from pygments.formatters import HtmlFormatter
+    from pygments.lexers import PythonLexer
+except ImportError:
+    highlight = None
+
 
 DARK_RCPARAMS = {
-    "figure.facecolor": "#0d1117",
-    "axes.facecolor": "#161b22",
+    "figure.facecolor": "#000000",
+    "axes.facecolor": "#0d1117",
     "axes.edgecolor": "#30363d",
     "axes.linewidth": 1.0,
     "axes.labelcolor": "#e6edf3",
-    "axes.titlecolor": "#f0f6fc",
+    "axes.titlecolor": "#ffffff",
     "axes.spines.top": False,
     "axes.spines.right": False,
     "axes.grid": True,
@@ -26,8 +36,8 @@ DARK_RCPARAMS = {
     "grid.linestyle": "--",
     "grid.linewidth": 0.8,
     "text.color": "#e6edf3",
-    "xtick.color": "#8b949e",
-    "ytick.color": "#8b949e",
+    "xtick.color": "#9ca3af",
+    "ytick.color": "#9ca3af",
     "axes.titlesize": 13,
     "axes.titleweight": "bold",
     "axes.titlepad": 10,
@@ -39,13 +49,13 @@ DARK_RCPARAMS = {
         color=["#58a6ff", "#f78166", "#3fb950", "#d2a8ff", "#ffa657", "#79c0ff"]
     ),
     "legend.frameon": True,
-    "legend.facecolor": "#161b22",
+    "legend.facecolor": "#0d1117",
     "legend.edgecolor": "#30363d",
     "legend.labelcolor": "#e6edf3",
     "legend.fontsize": 9.5,
     "figure.dpi": 130,
     "savefig.dpi": 130,
-    "savefig.facecolor": "#0d1117",
+    "savefig.facecolor": "#000000",
 }
 
 
@@ -56,7 +66,7 @@ def _remap_dark_color(val):
 
 
 def _wrap_plotting_for_dark_mode():
-    """Ensure hardcoded 'black'/'k' colors remain clearly visible on dark backgrounds."""
+    """Ensure hardcoded 'black'/'k' colors remain clearly visible on black backgrounds."""
     funcs = ("plot", "scatter", "axhline", "axvline", "text", "annotate", "bar", "barh")
     originals = {name: getattr(plt, name) for name in funcs if hasattr(plt, name)}
 
@@ -115,7 +125,7 @@ def strip_colab_metadata(nb: dict) -> dict:
 
 
 def execute_and_retheme(nb: dict, nb_path: Path) -> dict:
-    """Re-execute code cells under the unified dark Matplotlib theme."""
+    """Re-execute code cells under the unified black Matplotlib theme."""
     plt.rcdefaults()
     plt.rcParams.update(DARK_RCPARAMS)
 
@@ -177,7 +187,217 @@ def execute_and_retheme(nb: dict, nb_path: Path) -> dict:
     return nb
 
 
+def _render_markdown_basic(text: str) -> str:
+    """Minimal safe markdown-to-HTML renderer for notebook text blocks."""
+    lines = text.splitlines()
+    out = []
+    for line in lines:
+        s = line.strip()
+        if s.startswith("### "):
+            out.append(f"<h3>{html.escape(s[4:])}</h3>")
+        elif s.startswith("## "):
+            out.append(f"<h2>{html.escape(s[3:])}</h2>")
+        elif s.startswith("# "):
+            out.append(f"<h1>{html.escape(s[2:])}</h1>")
+        elif s:
+            escaped = html.escape(s)
+            escaped = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escaped)
+            escaped = re.sub(r"`(.+?)`", r"<code>\1</code>", escaped)
+            out.append(f"<p>{escaped}</p>")
+    return "\n".join(out) if out else "<p></p>"
+
+
+BLACK_SITE_CSS = """
+:root {
+  --bg: #000000;
+  --surface: #0b0e14;
+  --code-bg: #11161f;
+  --text-bg: #090b10;
+  --border: #222834;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --accent: #58a6ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 2rem 1rem 4rem;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.6;
+}
+.container { max-width: 980px; margin: 0 auto; }
+header.topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-bottom: 1rem; margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+header.topbar a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.cell {
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.cell-markdown {
+  background: var(--text-bg);
+  padding: 0.9rem 1.25rem;
+}
+.cell-markdown h1, .cell-markdown h2, .cell-markdown h3 {
+  margin: 0.25rem 0; color: #ffffff;
+}
+.cell-markdown p { margin: 0.35rem 0; }
+.cell-code-header {
+  display: flex; justify-content: space-between;
+  padding: 0.35rem 0.9rem;
+  background: #06080c;
+  border-bottom: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.cell-code-body {
+  background: var(--code-bg);
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9rem;
+}
+.cell-code-body pre { margin: 0; background: transparent !important; }
+.cell-output {
+  background: #000000;
+  border-top: 1px solid var(--border);
+  padding: 0.85rem 1rem;
+}
+.cell-output pre.stdout {
+  margin: 0 0 0.75rem 0;
+  color: #d1d5db;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86rem;
+  white-space: pre-wrap;
+}
+.cell-output img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 6px;
+}
+.nb-list { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
+.nb-list li a {
+  display: block; padding: 1rem 1.25rem;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text); text-decoration: none;
+}
+.nb-list li a:hover { border-color: var(--accent); }
+"""
+
+
+def build_black_html_for_notebook(nb: dict, rel_path: Path, out_html: Path):
+    pygments_css = ""
+    formatter = None
+    if highlight is not None:
+        formatter = HtmlFormatter(style="github-dark", noclasses=False)
+        pygments_css = formatter.get_style_defs(".highlight")
+
+    blocks = []
+    for cell in nb.get("cells", []):
+        ctype = cell.get("cell_type")
+        src = "".join(cell.get("source", []))
+        if ctype == "markdown":
+            blocks.append(f'<div class="cell cell-markdown">{_render_markdown_basic(src)}</div>')
+        elif ctype == "code":
+            ec = cell.get("execution_count")
+            ec_label = f"In [{ec}]" if ec is not None else "In [ ]"
+            if highlight is not None and formatter is not None:
+                code_html = highlight(src, PythonLexer(), formatter)
+            else:
+                code_html = f"<pre><code>{html.escape(src)}</code></pre>"
+
+            out_parts = []
+            for out in cell.get("outputs", []):
+                otype = out.get("output_type")
+                if otype == "stream":
+                    txt = "".join(out.get("text", []))
+                    out_parts.append(f'<pre class="stdout">{html.escape(txt)}</pre>')
+                elif otype in ("display_data", "execute_result"):
+                    data = out.get("data", {})
+                    if "image/png" in data:
+                        b64 = data["image/png"]
+                        out_parts.append(f'<img src="data:image/png;base64,{b64}" alt="Plot output"/>')
+                    elif "text/plain" in data:
+                        txt = "".join(data["text/plain"])
+                        out_parts.append(f'<pre class="stdout">{html.escape(txt)}</pre>')
+
+            output_html = f'<div class="cell-output">{"".join(out_parts)}</div>' if out_parts else ""
+            blocks.append(
+                f'<div class="cell">'
+                f'<div class="cell-code-header"><span>{ec_label}</span><span>Python</span></div>'
+                f'<div class="cell-code-body">{code_html}</div>'
+                f'{output_html}'
+                f'</div>'
+            )
+
+    depth = len(rel_path.parts) - 1
+    back_to_index = ("../" * depth) + "index.html"
+    page = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>{html.escape(rel_path.as_posix())} — Dark Notebook Viewer</title>
+  <style>{BLACK_SITE_CSS}\n{pygments_css}</style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <strong>{html.escape(rel_path.as_posix())}</strong>
+      <a href="{back_to_index}">← All Notebooks</a>
+    </header>
+    {"".join(blocks)}
+  </div>
+</body>
+</html>
+"""
+    out_html.parent.mkdir(parents=True, exist_ok=True)
+    out_html.write_text(page, encoding="utf-8")
+
+
+def build_index_html(entries, out_dir: Path):
+    items = "\n".join(
+        f'<li><a href="{html.escape(href)}"><strong>{html.escape(title)}</strong></a></li>'
+        for title, href in entries
+    )
+    page = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Optimization Techniques for AI — Black Mode Notebooks</title>
+  <style>{BLACK_SITE_CSS}</style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <strong>Optimization Techniques for AI — Notebooks (Black Theme)</strong>
+      <a href="https://github.com/Saisrikar20/optimization-techniques-for-ai">GitHub Repo</a>
+    </header>
+    <ul class="nb-list">
+      {items}
+    </ul>
+  </div>
+</body>
+</html>
+"""
+    (out_dir / "index.html").write_text(page, encoding="utf-8")
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--build-site", type=str, default=None, help="Output directory for black-mode HTML pages")
+    args = parser.parse_args()
+
     root = Path(__file__).resolve().parents[2]
     notebooks = sorted(
         p for p in root.rglob("*.ipynb")
@@ -187,6 +407,9 @@ def main():
     if not notebooks:
         print("No notebooks found.")
         return
+
+    site_dir = Path(args.build_site) if args.build_site else None
+    site_entries = []
 
     for nb_path in notebooks:
         with nb_path.open("r", encoding="utf-8") as f:
@@ -199,7 +422,18 @@ def main():
             json.dump(nb, f, indent=1, ensure_ascii=False)
             f.write("\n")
 
-        print(f"Dark-rethemed & normalized: {nb_path.relative_to(root)}")
+        rel = nb_path.relative_to(root)
+        print(f"Black-rethemed & normalized: {rel}")
+
+        if site_dir is not None:
+            html_rel = rel.with_suffix(".html")
+            build_black_html_for_notebook(nb, rel, site_dir / html_rel)
+            site_entries.append((rel.as_posix(), html_rel.as_posix()))
+
+    if site_dir is not None:
+        site_dir.mkdir(parents=True, exist_ok=True)
+        build_index_html(site_entries, site_dir)
+        print(f"Built black-mode HTML site at: {site_dir}")
 
 
 if __name__ == "__main__":
