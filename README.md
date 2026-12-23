@@ -11,18 +11,11 @@ optimization-techniques-for-ai/
 │
 ├── README.md
 ├── MA23434_LAB1.ipynb                           # Lab 1: Graphical Method (Unit 1 — 03_Graphical_Method)
-│
-├── .github/
-│   ├── scripts/
-│   │   └── retheme_notebooks.py                 # Strips Colab metadata & applies unified Jupyter plot theme
-│   └── workflows/
-│       └── retheme-notebooks.yml                # GitHub Actions CI/CD auto-retheme on push
-│
-├── Unit-1-Introduction-to-Optimization/
-├── Unit-2-Transportation-Assignment/
-├── Unit-3-Integer-Programming/
-├── Unit-4-Nonlinear-Optimization/
-└── Unit-5-Project-Scheduling/
+└── .github/
+    ├── scripts/
+    │   └── retheme_notebooks.py                 # Strips Colab metadata & applies unified Jupyter plot theme
+    └── workflows/
+        └── retheme-notebooks.yml                # GitHub Actions CI/CD auto-retheme on push
 ```
 
 ---
