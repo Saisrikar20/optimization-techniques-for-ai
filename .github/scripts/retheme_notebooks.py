@@ -1,10 +1,10 @@
-"""Normalize Colab-exported notebooks to standard Jupyter format and re-theme plots."""
+"""Normalize Colab-exported notebooks to standard Jupyter format and apply a dark Matplotlib theme."""
 
 import base64
 import contextlib
+import functools
 import io
 import json
-import os
 from pathlib import Path
 
 import matplotlib
@@ -12,32 +12,69 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
-JUPYTER_RCPARAMS = {
-    "figure.facecolor": "#f1f5f9",
-    "axes.facecolor": "#ffffff",
-    "axes.edgecolor": "#cbd5e1",
+DARK_RCPARAMS = {
+    "figure.facecolor": "#0d1117",
+    "axes.facecolor": "#161b22",
+    "axes.edgecolor": "#30363d",
     "axes.linewidth": 1.0,
+    "axes.labelcolor": "#e6edf3",
+    "axes.titlecolor": "#f0f6fc",
     "axes.spines.top": False,
     "axes.spines.right": False,
     "axes.grid": True,
-    "grid.color": "#e2e8f0",
+    "grid.color": "#21262d",
     "grid.linestyle": "--",
     "grid.linewidth": 0.8,
+    "text.color": "#e6edf3",
+    "xtick.color": "#8b949e",
+    "ytick.color": "#8b949e",
     "axes.titlesize": 13,
     "axes.titleweight": "bold",
     "axes.titlepad": 10,
     "axes.labelsize": 11,
     "xtick.labelsize": 9.5,
     "ytick.labelsize": 9.5,
-    "lines.linewidth": 2.0,
+    "lines.linewidth": 2.2,
+    "axes.prop_cycle": plt.cycler(
+        color=["#58a6ff", "#f78166", "#3fb950", "#d2a8ff", "#ffa657", "#79c0ff"]
+    ),
     "legend.frameon": True,
-    "legend.facecolor": "#ffffff",
-    "legend.edgecolor": "#cbd5e1",
+    "legend.facecolor": "#161b22",
+    "legend.edgecolor": "#30363d",
+    "legend.labelcolor": "#e6edf3",
     "legend.fontsize": 9.5,
     "figure.dpi": 130,
     "savefig.dpi": 130,
-    "savefig.facecolor": "#f1f5f9",
+    "savefig.facecolor": "#0d1117",
 }
+
+
+def _remap_dark_color(val):
+    if isinstance(val, str) and val.lower() in ("black", "k", "#000", "#000000"):
+        return "#f0f6fc"
+    return val
+
+
+def _wrap_plotting_for_dark_mode():
+    """Ensure hardcoded 'black'/'k' colors remain clearly visible on dark backgrounds."""
+    funcs = ("plot", "scatter", "axhline", "axvline", "text", "annotate", "bar", "barh")
+    originals = {name: getattr(plt, name) for name in funcs if hasattr(plt, name)}
+
+    for name, orig in originals.items():
+        @functools.wraps(orig)
+        def wrapper(*args, _orig=orig, **kwargs):
+            for key in ("color", "c", "edgecolor", "ec", "facecolor", "fc"):
+                if key in kwargs:
+                    kwargs[key] = _remap_dark_color(kwargs[key])
+            return _orig(*args, **kwargs)
+
+        setattr(plt, name, wrapper)
+    return originals
+
+
+def _restore_plotting(originals):
+    for name, orig in originals.items():
+        setattr(plt, name, orig)
 
 
 def strip_colab_metadata(nb: dict) -> dict:
@@ -64,16 +101,13 @@ def strip_colab_metadata(nb: dict) -> dict:
     cleaned_cells = []
     for cell in nb.get("cells", []):
         meta = cell.get("metadata", {})
-        # Remove auto-generated Colab 'Open in Colab' header badge cell
         if cell.get("cell_type") == "markdown" and meta.get("id") == "view-in-github":
             continue
 
-        # Strip Colab-specific metadata keys
-        new_meta = {
+        cell["metadata"] = {
             k: v for k, v in meta.items()
             if k not in ("colab", "colab_type", "id", "outputId")
         }
-        cell["metadata"] = new_meta
         cleaned_cells.append(cell)
 
     nb["cells"] = cleaned_cells
@@ -81,9 +115,9 @@ def strip_colab_metadata(nb: dict) -> dict:
 
 
 def execute_and_retheme(nb: dict, nb_path: Path) -> dict:
-    """Re-execute code cells under the unified Jupyter Matplotlib theme."""
+    """Re-execute code cells under the unified dark Matplotlib theme."""
     plt.rcdefaults()
-    plt.rcParams.update(JUPYTER_RCPARAMS)
+    plt.rcParams.update(DARK_RCPARAMS)
 
     env = {}
     exec_count = 0
@@ -109,16 +143,17 @@ def execute_and_retheme(nb: dict, nb_path: Path) -> dict:
             plt.close("all")
 
         orig_show = plt.show
+        originals = _wrap_plotting_for_dark_mode()
         plt.show = custom_show
         try:
             with contextlib.redirect_stdout(stdout_buf):
                 exec(compile(src, str(nb_path), "exec"), env)
         finally:
             plt.show = orig_show
+            _restore_plotting(originals)
             plt.close("all")
 
-        # Keep user's plot styling consistent even if they re-import plt
-        plt.rcParams.update(JUPYTER_RCPARAMS)
+        plt.rcParams.update(DARK_RCPARAMS)
 
         outputs = []
         out_text = stdout_buf.getvalue()
@@ -164,7 +199,7 @@ def main():
             json.dump(nb, f, indent=1, ensure_ascii=False)
             f.write("\n")
 
-        print(f"Rethemed & normalized: {nb_path.relative_to(root)}")
+        print(f"Dark-rethemed & normalized: {nb_path.relative_to(root)}")
 
 
 if __name__ == "__main__":

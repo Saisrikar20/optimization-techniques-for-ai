@@ -110,7 +110,7 @@ Every practical notebook follows a consistent 8-section format:
 Notebooks created in Google Colab often carry Colab-specific metadata and inconsistent default plot styling. Pushing any `.ipynb` to `main` triggers [.github/workflows/retheme-notebooks.yml](.github/workflows/retheme-notebooks.yml), which runs [.github/scripts/retheme_notebooks.py](.github/scripts/retheme_notebooks.py) to:
 
 - Strip Colab metadata (`metadata.colab`, `cell.metadata.colab`, and auto-inserted Colab header badges) and normalize to standard Jupyter `nbformat 4.5`.
-- Re-execute code cells and re-render Matplotlib figures under a clean, unified Jupyter theme (130 DPI, `#f1f5f9` canvas, dashed gridlines, clean spines, and consistent typography).
+- Re-execute code cells and re-render Matplotlib figures under a sleek dark theme (130 DPI, `#0d1117` / `#161b22` dark canvas, high-contrast labels, dashed gridlines, and automatic color remapping for dark backgrounds).
 - Automatically commit the standardized notebook back to `main`.
 
 To run the normalization and re-theming locally:
