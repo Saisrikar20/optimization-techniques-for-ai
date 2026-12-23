@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Optimization Techniques for AI — Black Mode Notebooks</title>
+  <style>
+:root {
+  --bg: #000000;
+  --surface: #0b0e14;
+  --code-bg: #11161f;
+  --text-bg: #090b10;
+  --border: #222834;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --accent: #58a6ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 2rem 1rem 4rem;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.6;
+}
+.container { max-width: 980px; margin: 0 auto; }
+header.topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-bottom: 1rem; margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+header.topbar a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.cell {
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.cell-markdown {
+  background: var(--text-bg);
+  padding: 0.9rem 1.25rem;
+}
+.cell-markdown h1, .cell-markdown h2, .cell-markdown h3 {
+  margin: 0.25rem 0; color: #ffffff;
+}
+.cell-markdown p { margin: 0.35rem 0; }
+.cell-code-header {
+  display: flex; justify-content: space-between;
+  padding: 0.35rem 0.9rem;
+  background: #06080c;
+  border-bottom: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.cell-code-body {
+  background: var(--code-bg);
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9rem;
+}
+.cell-code-body pre { margin: 0; background: transparent !important; }
+.cell-output {
+  background: #000000;
+  border-top: 1px solid var(--border);
+  padding: 0.85rem 1rem;
+}
+.cell-output pre.stdout {
+  margin: 0 0 0.75rem 0;
+  color: #d1d5db;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86rem;
+  white-space: pre-wrap;
+}
+.cell-output img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 6px;
+}
+.nb-list { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
+.nb-list li a {
+  display: block; padding: 1rem 1.25rem;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text); text-decoration: none;
+}
+.nb-list li a:hover { border-color: var(--accent); }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <strong>Optimization Techniques for AI — Notebooks (Black Theme)</strong>
+      <a href="https://github.com/Saisrikar20/optimization-techniques-for-ai">GitHub Repo</a>
+    </header>
+    <ul class="nb-list">
+      <li><a href="MA23434_LAB1.html"><strong>MA23434_LAB1.ipynb</strong></a></li>
+    </ul>
+  </div>
+</body>
+</html>
